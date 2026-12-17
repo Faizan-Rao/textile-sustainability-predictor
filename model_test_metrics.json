@@ -1,0 +1,46 @@
+{
+  "test_passed": true,
+  "pass_threshold_r2": 0.8,
+  "metrics": {
+    "water_usage_liters": {
+      "r2": 0.998696320257019,
+      "mae": 557470.327583362,
+      "rmse": 991052.6313429134
+    },
+    "carbon_emissions_kg_co2e": {
+      "r2": 0.9983867509310773,
+      "mae": 796.7594086963321,
+      "rmse": 1421.3088908227965
+    },
+    "energy_consumption_kwh": {
+      "r2": 0.9987735084716644,
+      "mae": 466.46004577119703,
+      "rmse": 744.4743183845675
+    },
+    "solid_waste_kg": {
+      "r2": 0.9979060760117664,
+      "mae": 21.68633260686279,
+      "rmse": 38.217601584669424
+    },
+    "wastewater_generated_liters": {
+      "r2": 0.998564542235229,
+      "mae": 505852.12581139815,
+      "rmse": 854337.6372297436
+    },
+    "chemical_usage_kg": {
+      "r2": 0.998774821625256,
+      "mae": 10.007634089658916,
+      "rmse": 15.58622813398177
+    }
+  },
+  "products": [
+    "bedsheet",
+    "hoodie",
+    "jeans",
+    "polo_shirt",
+    "scarf",
+    "shirt",
+    "socks_pair",
+    "towel"
+  ]
+}
