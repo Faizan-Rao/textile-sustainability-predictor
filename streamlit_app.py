@@ -57,6 +57,16 @@ def read_all():
 def delete(record_id):
  with connect() as c: c.execute("DELETE FROM textile_records WHERE id=?",(record_id,)); c.commit()
 
+EF_31_FACTORS = {
+ "climate_change": {"nf": 7550.0, "wf": 0.2106, "unit": "kg CO₂ eq"},
+ "water_use": {"nf": 11500.0, "wf": 0.0851, "unit": "m³ world eq"},
+ "resource_fossils": {"nf": 65000.0, "wf": 0.0832, "unit": "MJ"},
+}
+
+def pef_category_score(impact_val, category):
+ f = EF_31_FACTORS[category]
+ return impact_val * (1.0 / f["nf"]) * f["wf"]
+
 def fmt_num(val, decimals=2):
  if abs(val) >= 1_000_000_000:
   return f"{val / 1_000_000_000:.2f}B"
@@ -268,6 +278,63 @@ with tabs[1]:
    c_exp.download_button("Export CSV",records.to_csv(index=False).encode(),file_name="textile_records.csv",mime="text/csv",use_container_width=True)
 
   st.dataframe(display_df,use_container_width=True,hide_index=True)
+
+  if not filtered.empty:
+   st.markdown("**EU PEF Single Score (EF 3.1)**")
+   st.caption("Formula: Score = Σ (impactᵢ × (1 / NFᵢ) × weightᵢ) using JRC EF 3.1 factors (1 Pt = 1 global person-year weighted footprint; 1 mPt = 0.001 Pt).")
+
+   param_keys = list(LABELS.keys())
+   grouped = filtered.groupby("product_type", as_index=False).agg(
+    total_products=("garment_quantity", "sum"),
+    **{k: (k, "sum") for k in param_keys},
+   )
+
+   score_basis = st.radio(
+    "Score basis",
+    ["Total production (Pt)", "Per item (mPt)"],
+    horizontal=True,
+   )
+
+   with st.expander("EF 3.1 Scope, Proxies & Data Limitations"):
+    st.markdown(
+     "Only **Carbon emissions (`kg CO₂e`)** maps directly to EF 3.1 Climate Change "
+     "(`NF = 7,550 kg CO₂ eq`, `weight = 0.2106`). The remaining columns lack inventory details "
+     "required by EF 3.1, so **Wastewater (`L`)**, **Chemicals (`kg`)**, and **Solid waste (`kg`)** "
+     "are excluded (no substance speciation or disposal pathways). You may optionally include "
+     "Water and Energy below using explicit proxy assumptions. "
+     "See [JRC EF 3.1 factor report (JRC130796)](https://publications.jrc.ec.europa.eu/repository/handle/JRC130796)."
+    )
+    p_col1, p_col2 = st.columns(2)
+    include_water = p_col1.checkbox("Include Water use proxy (NF = 11,500 m³ world eq, WF = 0.0851)", value=False)
+    water_consumed_frac = p_col1.number_input("Water consumed fraction", min_value=0.0, max_value=1.0, value=0.20, step=0.05, disabled=not include_water)
+    aware_factor = p_col1.number_input("AWARE scarcity factor (global avg = 1.0)", min_value=0.1, max_value=100.0, value=1.0, step=0.5, disabled=not include_water)
+
+    include_energy = p_col2.checkbox("Include Resource use, fossils proxy (NF = 65,000 MJ, WF = 0.0832)", value=False)
+    mj_per_kwh = p_col2.number_input("Fossil primary energy (MJ / kWh)", min_value=0.0, max_value=20.0, value=3.6, step=0.2, disabled=not include_energy)
+
+   scores_pt = pef_category_score(grouped["carbon_emissions_kg_co2e"], "climate_change")
+   if include_water:
+    water_m3_world = (grouped["water_usage_liters"] / 1000.0) * water_consumed_frac * aware_factor
+    scores_pt = scores_pt + pef_category_score(water_m3_world, "water_use")
+   if include_energy:
+    energy_mj = grouped["energy_consumption_kwh"] * mj_per_kwh
+    scores_pt = scores_pt + pef_category_score(energy_mj, "resource_fossils")
+
+   is_per_item = score_basis == "Per item (mPt)"
+   if is_per_item:
+    safe_qty = grouped["total_products"].replace(0, np.nan)
+    display_scores = ((scores_pt / safe_qty).fillna(0.0) * 1000.0).round(4)
+    score_col = "PEF Score (mPt / item)"
+   else:
+    display_scores = scores_pt.round(4)
+    score_col = "PEF Score (Pt)"
+
+   impact_df = pd.DataFrame({
+    "Product Name": grouped["product_type"].map(lambda x: PRODUCT_LABELS.get(x, x.title())),
+    "Total Products": grouped["total_products"].astype(int),
+    score_col: display_scores,
+   })
+   st.dataframe(impact_df, use_container_width=True, hide_index=True)
 
   if not filtered.empty:
    with st.container(border=True):
