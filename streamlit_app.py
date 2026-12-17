@@ -277,7 +277,7 @@ with tabs[1]:
     st.rerun()
    c_exp.download_button("Export CSV",records.to_csv(index=False).encode(),file_name="textile_records.csv",mime="text/csv",use_container_width=True)
 
-  st.dataframe(display_df,use_container_width=True,hide_index=True)
+  st.dataframe(display_df,use_container_width=True,hide_index=True,height=300)
 
   if not filtered.empty:
    st.markdown("**EU PEF Single Score (EF 3.1)**")
