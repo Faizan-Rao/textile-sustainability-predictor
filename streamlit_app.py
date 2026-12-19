@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-st.set_page_config(page_title="Textile Sustainability Predictor", page_icon="🌱", layout="wide")
+st.set_page_config(page_title="Eco-Tex AI Predictor", page_icon="🌱", layout="wide")
 ROOT=os.path.dirname(os.path.abspath(__file__))
 MODEL_PATH=os.path.join(ROOT,"textile_impact_model.joblib")
 DB_PATH=os.path.join(ROOT,"textile_records.db")
@@ -189,7 +189,7 @@ div[data-testid="stDataFrame"] {
 </style>
 """, unsafe_allow_html=True)
 
-st.title("🌱 Textile Sustainability Impact Predictor")
+st.title("🌱 Eco-Tex AI Predictor")
 st.caption("Estimate environmental impacts by textile product and production quantity.")
 if not os.path.exists(MODEL_PATH):
  st.error("Model not found. Run all cells in the Jupyter notebook and confirm the test gate passes."); st.stop()

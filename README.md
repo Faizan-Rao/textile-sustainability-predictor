@@ -1,4 +1,4 @@
-# Textile Sustainability Multi-Product Regression
+# Eco-Tex AI Predictor
 
 ## Products included
 Shirt, jeans, towel, bedsheet, hoodie, pair of socks, polo shirt, scarf.
